@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thiệp Noel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #09080c;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      user-select: none;
+    }
+
+    #scene {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: pointer;
+    }
+
+    /* Tấm thiệp sổ tay */
+    #greetingCard {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(430px, 88vw);
+      min-height: 450px;
+      background: #fff9ee;
+      border-radius: 6px 14px 14px 6px;
+      padding: 42px 34px 34px 48px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(120, 75, 45, 0.15),
+        inset -10px 0 18px rgba(180, 140, 100, 0.14);
+      transform: translate(-50%, -36%) scale(0.78) rotate(-2deg);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 29px,
+          rgba(160, 130, 105, 0.18) 30px
+        );
+      background-position: 0 78px;
+    }
+
+    /* Trang giấy vàng xếp chồng phía sau */
+    #greetingCard::before {
+      content: "";
+      position: absolute;
+      inset: 6px -8px -8px 8px;
+      background: #fff1b8;
+      border-radius: 6px 14px 14px 6px;
+      transform: rotate(3.2deg);
+      z-index: -1;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Lò xo gáy sổ bên trái */
+    #greetingCard::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      top: 24px;
+      bottom: 24px;
+      width: 16px;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 14px,
+        #3a3532 14px,
+        #3a3532 20px,
+        transparent 20px,
+        transparent 34px
+      );
+      border-left: 2px dashed rgba(90, 70, 55, 0.35);
+    }
+
+    #greetingCard.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1) rotate(-1deg);
+      pointer-events: auto;
+    }
+
+    /* Kẹp giấy trên góc trái */
+    .paperclip {
+      position: absolute;
+      top: -16px;
+      left: 44px;
+      width: 24px;
+      height: 54px;
+      border: 3px solid #9aa4b2;
+      border-radius: 14px;
+      transform: rotate(-16deg);
+      box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+
+    .paperclip::after {
+      content: "";
+      position: absolute;
+      top: 6px;
+      left: 4px;
+      width: 10px;
+      height: 34px;
+      border: 2.5px solid #9aa4b2;
+      border-radius: 8px;
+    }
+
+    /* Nhãn dán trái tim góc phải */
+    .heart-tab {
+      position: absolute;
+      top: -12px;
+      right: 38px;
+      width: 56px;
+      height: 36px;
+      background: #ff8fab;
+      border-radius: 4px 4px 10px 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(6deg);
+      font-size: 18px;
+      color: #fff;
+    }
+
+    #typedText {
+      font-size: clamp(19px, 2.2vw, 23px);
+      line-height: 1.48;
+      color: #4a3525;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .card-title {
+      font-family: 'Caveat', cursive;
+      font-size: clamp(32px, 3.6vw, 40px);
+      font-weight: 700;
+      color: #e63973;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .card-highlight {
+      display: block;
+      margin-top: 10px;
+      text-align: center;
+      font-size: clamp(22px, 2.5vw, 27px);
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #d62839;
+    }
+
+    .cursor-blink {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: #4a3525;
+      margin-left: 2px;
+      vertical-align: -2px;
+      animation: blink 0.75s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="greetingCard" aria-hidden="true">
+    <div class="paperclip"></div>
+    <div class="heart-tab">♥</div>
+    <div id="typedText"></div>
+  </div>
+
+  <script>
+    const cvs = document.getElementById("scene");
+    const ctx = cvs.getContext("2d");
+    const greetingCard = document.getElementById("greetingCard");
+    const typedText = document.getElementById("typedText");
+
+    let W = 0, H = 0, dpr = 1;
+    let t0 = performance.now();
+    let prev = t0;
+    let greetingStarted = false;
+    let typingTimer = null;
+
+    const CARD_SHOW_AT = 13.5; // Giây bắt đầu hiện thiệp
+    const PIXEL = 6; // Kích thước ô lưới pixel
+
+    const snow = [];
+    const SNOW_COUNT = 85;
+
+    const fullMessage =
+      "Sắp đến ngày lễ giáng sinh, trời đã bắt đầu lạnh rồi bạn nhớ mặc áo ấm vào nhaaaaa !\n" +
+      "Gửi bạn một vài lời chúc nho nhỏ.\n" +
+      "Chúc bạn có một giáng sinh an lành, ấm áp, ngập tràn những yêu thương và cùng những điều hạnh phúc nhất.\n" +
+      "Mong bạn sẽ luôn nở nụ cười xinh trên môi, và mong rằng những điều tốt đẹp sẽ đến bên bạn.";
+
+    const endingLine = "GIÁNG SINH VUI VẺ";
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      cvs.width = Math.floor(W * dpr);
+      cvs.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function initSnow() {
+      snow.length = 0;
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        snow.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 1.5 + Math.random() * 2.5,
+          vy: 24 + Math.random() * 38,
+          vx: -10 + Math.random() * 20,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.35 + Math.random() * 0.55
+        });
+      }
+    }
+
+    function snap(v) {
+      return Math.floor(v / PIXEL) * PIXEL;
+    }
+
+    function pxRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(snap(x), snap(y), Math.max(PIXEL, snap(w)), Math.max(PIXEL, snap(h)));
+    }
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+    }
+
+    function drawRoomAndGrid(t) {
+      ctx.fillStyle = "#0b090f";
+      ctx.fillRect(0, 0, W, H);
+
+      // Lưới pixel mờ nền phòng
+      ctx.strokeStyle = "rgba(255, 190, 170, 0.035)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += PIXEL * 2) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = 0; y < H; y += PIXEL * 2) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      // Viền tường / sàn nhẹ
+      const floorY = H * 0.78;
+      const wallAppear = easeOutCubic((t - 0.3) / 1.2);
+      if (wallAppear > 0) {
+        ctx.globalAlpha = wallAppear * 0.45;
+        pxRect(0, floorY, W, H - floorY, "#1b1218");
+        pxRect(0, floorY, W, PIXEL, "#3b232a");
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function drawWindow(t) {
+      const p = easeOutCubic((t - 0.8) / 1.6);
+      if (p <= 0) return;
+
+      const winW = Math.min(190, W * 0.16);
+      const winH = Math.min(260, H * 0.36);
+      const wx = W * 0.24 - winW / 2;
+      const wy = H * 0.22;
+
+      ctx.save();
+      ctx.globalAlpha = p;
+
+      // Kính cửa sổ đêm
+      pxRect(wx, wy, winW, winH, "#131c31");
+
+      // Tuyết rơi bên ngoài khung cửa
+      for (let i = 0; i < 16; i++) {
+        const sx = wx + 12 + ((i * 37 + t * 18) % Math.max(24, winW - 24));
+        const sy = wy + 12 + ((i * 53 + t * 42) % Math.max(24, winH - 24));
+        pxRect(sx, sy, PIXEL, PIXEL, "rgba(225, 240, 255, 0.75)");
+      }
+
+      // Khung cửa sổ đỏ pixel
+      const b = PIXEL * 2;
+      pxRect(wx - b, wy - b, winW + b * 2, b, "#a9282c");
+      pxRect(wx - b, wy + winH, winW + b * 2, b * 1.5, "#7d1b20");
+      pxRect(wx - b, wy, b, winH, "#962226");
+      pxRect(wx + winW, wy, b, winH, "#962226");
+
+      // Song cửa dọc & ngang
+      pxRect(wx + winW / 2 - PIXEL, wy, PIXEL * 2, winH, "#8f2024");
+      pxRect(wx, wy + winH * 0.45, winW, PIXEL * 2, "#8f2024");
+
+      ctx.restore();
+    }
+
+    function drawRugAndFireplace(t) {
+      const cx = W * 0.5;
+      const floorY = H * 0.78;
+
+      // Thảm đỏ hình elip pixel
+      const rugP = easeOutCubic((t - 2.2) / 1.4);
+      if (rugP > 0) {
+        ctx.save();
+        ctx.globalAlpha = rugP;
+        const rx = Math.min(220, W * 0.18);
+        const ry = 26;
+        for (let y = -ry; y <= ry; y += PIXEL) {
+          const span = Math.cos((y / ry) * (Math.PI / 2)) * rx;
+          for (let x = -span; x <= span; x += PIXEL) {
+            const edge = Math.abs(Math.abs(x) - span) < PIXEL * 2 || Math.abs(Math.abs(y) - ry) < PIXEL;
+            const col = edge ? "#e6b85c" : ((Math.abs(snap(x) + snap(y)) / PIXEL) % 2 === 0 ? "#8d1b24" : "#75141c");
+            pxRect(cx + x, floorY + 14 + y, PIXEL, PIXEL, col);
+          }
+        }
+        ctx.restore();
+      }
+
+      // Lò sưởi
+      const fpP = easeOutCubic((t - 3.6) / 1.8);
+      if (fpP > 0) {
+        ctx.save();
+        ctx.globalAlpha = fpP;
+        const fw = Math.min(210, W * 0.17);
+        const fh = 128;
+        const fx = cx - fw / 2;
+        const fy = floorY - fh + 8;
+
+        // Thân lò sưởi gạch đỏ
+        pxRect(fx, fy, fw, fh, "#7d2224");
+        for (let row = 0; row < fh; row += PIXEL * 2) {
+          for (let col = 0; col < fw; col += PIXEL * 3) {
+            const shade = ((row + col) / (PIXEL * 2)) % 3 === 0 ? "#962b2e" : "#691a1c";
+            pxRect(fx + col, fy + row, PIXEL * 2, PIXEL * 2, shade);
+          }
+        }
+
+        // Bệ lò sưởi trên
+        pxRect(fx - 16, fy - 12, fw + 32, PIXEL * 2.5, "#5a2b18");
+
+        // Hốc lửa
+        const openW = fw * 0.56;
+        const openH = fh * 0.62;
+        const ox = cx - openW / 2;
+        const oy = fy + fh - openH;
+        pxRect(ox, oy, openW, openH, "#170908");
+
+        // Ngọn lửa nhấp nháy
+        const flicker = Math.sin(t * 14) * 6 + Math.cos(t * 23) * 4;
+        for (let ly = 0; ly < openH - 12; ly += PIXEL) {
+          const ratio = 1 - ly / (openH - 12);
+          const flameW = Math.max(PIXEL, ratio * (openW * 0.58) + flicker * ratio);
+          for (let lx = -flameW / 2; lx <= flameW / 2; lx += PIXEL) {
+            const dist = Math.abs(lx) / Math.max(1, flameW / 2);
+            let c = "#ff4d00";
+            if (dist < 0.35 && ly > openH * 0.25) c = "#fff394";
+            else if (dist < 0.7) c = "#ffae00";
+            pxRect(cx + lx, oy + openH - 10 - ly, PIXEL, PIXEL, c);
+          }
+        }
+
+        // Tất Giáng sinh treo
+        const sockX = [fx + 22, cx - PIXEL * 2, fx + fw - 44];
+        const sockColors = ["#d92b3a", "#2b9348", "#d92b3a"];
+        sockX.forEach((sx, idx) => {
+          const sy = fy + 6;
+          pxRect(sx, sy, PIXEL * 2, PIXEL, "#f8f9fa");
+          pxRect(sx, sy + PIXEL, PIXEL * 2, PIXEL * 3, sockColors[idx]);
+          pxRect(sx, sy + PIXEL * 4, PIXEL * 3, PIXEL * 1.5, sockColors[idx]);
+        });
+
+        // 2 cây nến trên bệ lò sưởi
+        [fx + 14, fx + fw - 26].forEach((candleX, i) => {
+          const candleY = fy - 34;
+          pxRect(candleX, candleY, PIXEL * 2, 22, "#fff5db");
+          const glowY = candleY - 10 + Math.sin(t * 18 + i * 2) * 2;
+          pxRect(candleX + 2, glowY, PIXEL, PIXEL * 1.5, "#ffd166");
+        });
+
+        ctx.restore();
+      }
+
+      // Vòng nguyệt quế trên lò sưởi
+      const wrP = easeOutCubic((t - 5.2) / 1.4);
+      if (wrP > 0) {
+        ctx.save();
+        ctx.globalAlpha = wrP;
+        const wx = cx;
+        const wy = floorY - 175;
+        const rOut = 34;
+        const rIn = 16;
+        for (let y = -rOut; y <= rOut; y += PIXEL) {
+          for (let x = -rOut; x <= rOut; x += PIXEL) {
+            const d = Math.hypot(x, y);
+            if (d <= rOut && d >= rIn) {
+              const g = ((snap(x) + snap(y)) / PIXEL) % 2 === 0 ? "#2d8a4e" : "#216b3b";
+              pxRect(wx + x, wy + y, PIXEL, PIXEL, g);
+            }
+          }
+        }
+        // Quả châu đỏ trên vòng nguyệt quế
+        pxRect(wx - PIXEL, wy - rOut - PIXEL, PIXEL * 2, PIXEL * 2, "#e63946");
+        pxRect(wx - rOut, wy, PIXEL * 1.5, PIXEL * 1.5, "#e63946");
+        pxRect(wx + rOut - PIXEL, wy, PIXEL * 1.5, PIXEL * 1.5, "#e63946");
+        ctx.restore();
+      }
+    }
+
+    function drawTreeAndGifts(t) {
+      const p = easeOutCubic((t - 6.8) / 2.2);
+      if (p <= 0) return;
+
+      ctx.save();
+      ctx.globalAlpha = p;
+
+      const tx = W * 0.74;
+      const baseY = H * 0.78 + 10;
+
+      // Thân cây
+      pxRect(tx - PIXEL * 2.5, baseY - 28, PIXEL * 5, 28, "#5c3419");
+
+      // Các tầng lá thông
+      const tiers = [
+        { yTop: baseY - 195, h: 56, halfW: 54 },
+        { yTop: baseY - 155, h: 60, halfW: 72 },
+        { yTop: baseY - 112, h: 64, halfW: 92 }
+      ];
+
+      tiers.forEach((tier, tIdx) => {
+        for (let row = 0; row < tier.h; row += PIXEL) {
+          const ratio = (row + PIXEL) / tier.h;
+          const span = ratio * tier.halfW;
+          for (let x = -span; x <= span; x += PIXEL) {
+            const isEdge = Math.abs(Math.abs(x) - span) < PIXEL * 1.5;
+            const col = isEdge ? "#38b05c" : ((snap(x) + row + tIdx) / PIXEL) % 2 === 0 ? "#1f7a3d" : "#175e2f";
+            pxRect(tx + x, tier.yTop + row, PIXEL, PIXEL, col);
+          }
+        }
+      });
+
+      // Đèn nháy trên cây thông
+      const bulbColors = ["#ffbe0b", "#ff006e", "#3a86ff", "#fb5607", "#fff"];
+      for (let i = 0; i < 22; i++) {
+        const angle = i * 1.15;
+        const yy = baseY - 180 + ((i * 7.2) % 135);
+        const maxSpan = ((yy - (baseY - 200)) / 150) * 76;
+        const xx = tx + Math.cos(angle) * maxSpan * 0.85;
+        const blink = Math.sin(t * 5 + i * 1.4) > -0.2;
+        if (blink) {
+          pxRect(xx, yy, PIXEL * 1.2, PIXEL * 1.2, bulbColors[i % bulbColors.length]);
+        }
+      }
+
+      // Ngôi sao trên đỉnh cây
+      const starY = baseY - 212;
+      const pulse = 1 + Math.sin(t * 6) * 0.12;
+      ctx.save();
+      ctx.translate(snap(tx), snap(starY));
+      ctx.scale(pulse, pulse);
+      pxRect(-PIXEL * 3, -PIXEL, PIXEL * 6, PIXEL * 2, "#ffd166");
+      pxRect(-PIXEL, -PIXEL * 3, PIXEL * 2, PIXEL * 6, "#ffd166");
+      pxRect(-PIXEL * 2, -PIXEL * 2, PIXEL * 4, PIXEL * 4, "#fff3b0");
+      ctx.restore();
+
+      // Hộp quà dưới gốc cây
+      const gifts = [
+        { x: tx - 78, y: baseY - 26, w: 34, h: 26, box: "#e63946", ribbon: "#ffd166" },
+        { x: tx - 36, y: baseY - 20, w: 28, h: 20, box: "#3a86ff", ribbon: "#f8f9fa" },
+        { x: tx + 18, y: baseY - 32, w: 38, h: 32, box: "#ffbe0b", ribbon: "#e63946" },
+        { x: tx + 62, y: baseY - 22, w: 26, h: 22, box: "#8338ec", ribbon: "#ffd166" }
+      ];
+
+      gifts.forEach((g) => {
+        pxRect(g.x, g.y, g.w, g.h, g.box);
+        pxRect(g.x + g.w / 2 - PIXEL / 2, g.y, PIXEL, g.h, g.ribbon);
+        pxRect(g.x, g.y + g.h / 2 - PIXEL / 2, g.w, PIXEL, g.ribbon);
+      });
+
+      ctx.restore();
+    }
+
+    function drawBannerTitle(t) {
+      const p = easeOutCubic((t - 9.2) / 1.6);
+      if (p <= 0) return;
+
+      ctx.save();
+      const y = H * 0.14 - (1 - p) * 24;
+      ctx.globalAlpha = p;
+      ctx.textAlign = "center";
+      ctx.font = `700 ${Math.min(54, Math.max(34, W * 0.042))}px 'Caveat', cursive`;
+      ctx.shadowColor = "rgba(255, 200, 60, 0.75)";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#ffe066";
+      ctx.fillText("Merry Christmas", W * 0.5, y);
+      ctx.restore();
+    }
+
+    function drawSnow(dt, t) {
+      for (let i = 0; i < snow.length; i++) {
+        const s = snow[i];
+        s.y += s.vy * dt;
+        s.x += (s.vx + Math.sin(t * 1.6 + s.phase) * 14) * dt;
+
+        if (s.y > H + 10) {
+          s.y = -10;
+          s.x = Math.random() * W;
+        }
+        if (s.x < -10) s.x = W + 10;
+        if (s.x > W + 10) s.x = -10;
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.fillRect(snap(s.x), snap(s.y), PIXEL * 0.8, PIXEL * 0.8);
+      }
+    }
+
+    function typeGreeting() {
+      clearTimeout(typingTimer);
+      typedText.innerHTML = '<span class="card-title">merry christmas 🎄</span><span id="bodyType"></span><span class="cursor-blink"></span>';
+      const bodyEl = document.getElementById("bodyType");
+
+      let idx = 0;
+      const chars = [...fullMessage];
+
+      function step() {
+        if (idx < chars.length) {
+          bodyEl.textContent += chars[idx];
+          const ch = chars[idx];
+          idx++;
+          let delay = 36;
+          if (ch === "\n") delay = 260;
+          else if (ch === "," || ch === "!" || ch === ".") delay = 130;
+          typingTimer = setTimeout(step, delay);
+        } else {
+          const highlight = document.createElement("span");
+          highlight.className = "card-highlight";
+          highlight.textContent = endingLine;
+          typedText.appendChild(highlight);
+        }
+      }
+
+      step();
+    }
+
+    function restartScene() {
+      clearTimeout(typingTimer);
+      t0 = performance.now();
+      prev = t0;
+      greetingStarted = false;
+      typedText.innerHTML = "";
+      greetingCard.classList.remove("show");
+      greetingCard.setAttribute("aria-hidden", "true");
+      initSnow();
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      const t = (now - t0) / 1000;
+
+      drawRoomAndGrid(t);
+      drawWindow(t);
+      drawRugAndFireplace(t);
+      drawTreeAndGifts(t);
+      drawBannerTitle(t);
+      drawSnow(dt, t);
+
+      if (t >= CARD_SHOW_AT && !greetingStarted) {
+        greetingStarted = true;
+        greetingCard.classList.add("show");
+        greetingCard.setAttribute("aria-hidden", "false");
+        typingTimer = setTimeout(typeGreeting, 550);
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener("resize", () => {
+      resize();
+      initSnow();
+    });
+
+    cvs.addEventListener("click", restartScene);
+
+    resize();
+    initSnow();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
